@@ -13,9 +13,11 @@ from datetime import datetime
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from pathlib import Path
 from typing import Any, Iterator, Mapping, Sequence
+from zoneinfo import ZoneInfo
 
 
 SCHEMA_VERSION = 1
+BUSINESS_TIMEZONE = ZoneInfo("Asia/Shanghai")
 CATEGORIES = (
     "餐饮", "发红包", "服饰", "服务", "工资", "购物", "奖金", "交通", "教育", "酒店",
     "旅行", "其他", "生活缴费", "退款", "医疗", "娱乐", "转账", "房租", "公积金",
@@ -84,8 +86,8 @@ def parse_datetime(value: Any) -> datetime:
     try:
         parsed_iso = datetime.fromisoformat(text)
         if parsed_iso.tzinfo is None:
-            parsed_iso = parsed_iso.astimezone()
-        return parsed_iso
+            parsed_iso = parsed_iso.replace(tzinfo=BUSINESS_TIMEZONE)
+        return parsed_iso.astimezone(BUSINESS_TIMEZONE)
     except ValueError:
         pass
     match = re.match(
@@ -99,7 +101,10 @@ def parse_datetime(value: Any) -> datetime:
     if len(year) == 2:
         year = f"20{year}"
     try:
-        return datetime(int(year), int(month), int(day), int(hour), int(minute), int(second)).astimezone()
+        return datetime(
+            int(year), int(month), int(day), int(hour), int(minute), int(second),
+            tzinfo=BUSINESS_TIMEZONE,
+        )
     except ValueError as exc:
         raise BillValidationError(f"无效交易时间: {text}") from exc
 
@@ -241,13 +246,13 @@ class BillStore:
             )
             connection.execute(
                 "INSERT OR IGNORE INTO schema_migrations(version, applied_at) VALUES (?, ?)",
-                (SCHEMA_VERSION, datetime.now().astimezone().isoformat(timespec="seconds")),
+                (SCHEMA_VERSION, datetime.now(BUSINESS_TIMEZONE).isoformat(timespec="seconds")),
             )
             connection.commit()
 
     @staticmethod
     def _insert(connection: sqlite3.Connection, record: BillRecord) -> bool:
-        now = datetime.now().astimezone().isoformat(timespec="seconds")
+        now = datetime.now(BUSINESS_TIMEZONE).isoformat(timespec="seconds")
         cursor = connection.execute(
             """
             INSERT OR IGNORE INTO transactions (
@@ -364,7 +369,7 @@ class BillStore:
                         direction=:direction, amount_cents=:amount_cents, updated_at=:updated_at
                     WHERE transaction_id=:transaction_id
                     """,
-                    {**asdict(next_record), "updated_at": datetime.now().astimezone().isoformat(timespec="seconds")},
+                    {**asdict(next_record), "updated_at": datetime.now(BUSINESS_TIMEZONE).isoformat(timespec="seconds")},
                 )
                 connection.commit()
         return {
@@ -393,7 +398,7 @@ class BillStore:
         }
 
     def overview(self, year: int | None = None, month: int | None = None) -> dict[str, Any]:
-        now = datetime.now().astimezone()
+        now = datetime.now(BUSINESS_TIMEZONE)
         with self.connect() as connection:
             years = [row[0] for row in connection.execute(
                 "SELECT DISTINCT transaction_year FROM transactions ORDER BY transaction_year DESC"

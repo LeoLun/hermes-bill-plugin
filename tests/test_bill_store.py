@@ -5,7 +5,7 @@ import threading
 import unittest
 from pathlib import Path
 
-from bill_store import BillStore, BillValidationError, normalize_record, parse_amount_cents
+from bill_store import BillStore, BillValidationError, normalize_record, parse_amount_cents, parse_datetime
 
 
 def record(**overrides):
@@ -48,6 +48,17 @@ class NormalizationTests(unittest.TestCase):
             normalize_record(record(category="未知分类"))
         with self.assertRaises(BillValidationError):
             normalize_record(record(direction="借方"))
+
+    def test_transaction_times_use_shanghai_business_timezone(self):
+        local_time = parse_datetime("2026/10/1 10:27:00")
+        utc_time = parse_datetime("2026-10-01T02:27:00+00:00")
+        self.assertEqual(local_time.isoformat(), "2026-10-01T10:27:00+08:00")
+        self.assertEqual(utc_time.isoformat(), "2026-10-01T10:27:00+08:00")
+
+    def test_period_fields_follow_shanghai_date(self):
+        normalized = normalize_record(record(transactionTime="2026-09-30T16:30:00+00:00"))
+        self.assertEqual(normalized.transaction_time, "2026-10-01T00:30:00+08:00")
+        self.assertEqual((normalized.transaction_year, normalized.transaction_month), (2026, 10))
 
     def test_csv_like_text_is_preserved(self):
         normalized = normalize_record(record(item='套餐,含"饮料"', remark="第一行\n第二行"))
@@ -133,4 +144,3 @@ class StoreTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-

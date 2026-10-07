@@ -18,6 +18,7 @@ import { jsx, jsxs, Fragment } from 'react/jsx-runtime'
 const COLORS = ['#c96442', '#d97757', '#8a503a', '#b57c66', '#a18b76', '#5e5d59', '#87867f', '#b0aea5']
 const MONTHS = Array.from({ length: 12 }, (_, index) => index + 1)
 const BUDGET = 8000
+const BUSINESS_TIME_ZONE = 'Asia/Shanghai'
 
 const styles = {
   root: { height: '100%', overflow: 'auto', color: 'var(--ui-text-primary)' },
@@ -82,7 +83,13 @@ function displayTime(value) {
   if (!value) return '--'
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return value
-  return new Intl.DateTimeFormat('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }).format(date)
+  return new Intl.DateTimeFormat('zh-CN', {
+    timeZone: BUSINESS_TIME_ZONE,
+    month: 'numeric',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(date)
 }
 
 function Section({ title, description, children, span }) {
