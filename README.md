@@ -17,8 +17,8 @@ desktop/plugin.js  ── ctx.rest ─────▶ dashboard/plugin_api.py
 
 - `bill_manage` Agent 工具，通过 `add`、`import`、`update` 三种 action 管理账单。
 - `hermes-bill:bill-manager` 解析与分类 skill。
-- 只读 `/api/plugins/hermes-bill/overview` API。
-- Hermes Desktop 左侧导航栏“账单”入口，在中央区域展示年度/月度筛选、摘要、图表和最近交易。
+- 只读 `/api/plugins/hermes-bill/overview` 和 `/api/plugins/hermes-bill/transactions?year=2026&month=9&page=1&page_size=25` API。
+- Hermes Desktop 左侧导航栏“账单”入口。看板展示摘要和图表，明细按所选月分页，每页 25 笔，两页共用右上角的年月筛选。
 
 ## 安装
 

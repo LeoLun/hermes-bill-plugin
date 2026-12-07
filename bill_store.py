@@ -397,6 +397,40 @@ class BillStore:
             "amount": row["amount_cents"] / 100,
         }
 
+    def list_transactions(
+        self, year: int, month: int, page: int | None = None, page_size: int = 25
+    ) -> dict[str, Any]:
+        if not 1900 <= year <= 9999:
+            raise BillValidationError("year 必须是四位年份")
+        if not 1 <= month <= 12:
+            raise BillValidationError("month 必须在 1 到 12 之间")
+        if page is not None and (page < 1 or not 1 <= page_size <= 100):
+            raise BillValidationError("page 必须大于等于 1，page_size 必须在 1 到 100 之间")
+
+        period = (year, month)
+        statement = """
+            SELECT * FROM transactions
+            WHERE transaction_year = ? AND transaction_month = ?
+            ORDER BY transaction_time DESC, transaction_id DESC
+        """
+        payload: dict[str, Any] = {"year": year, "month": month}
+        with self.connect() as connection:
+            if page is None:
+                rows = connection.execute(statement, period)
+            else:
+                connection.execute("BEGIN")
+                total = connection.execute(
+                    "SELECT COUNT(*) FROM transactions WHERE transaction_year = ? AND transaction_month = ?",
+                    period,
+                ).fetchone()[0]
+                total_pages = (total + page_size - 1) // page_size
+                page = min(page, max(1, total_pages))
+                rows = connection.execute(
+                    statement + " LIMIT ? OFFSET ?", (*period, page_size, (page - 1) * page_size)
+                )
+                payload.update(page=page, pageSize=page_size, total=total, totalPages=total_pages)
+            return {**payload, "transactions": [self._record_to_public(row) for row in rows]}
+
     def overview(self, year: int | None = None, month: int | None = None) -> dict[str, Any]:
         now = datetime.now(BUSINESS_TIMEZONE)
         with self.connect() as connection:
