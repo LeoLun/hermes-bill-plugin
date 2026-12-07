@@ -25,7 +25,7 @@ const MONTHS = Array.from({ length: 12 }, (_, index) => index + 1)
 const BUDGET = 8000
 const BUSINESS_TIME_ZONE = 'Asia/Shanghai'
 const DOT_PITCH = 6
-const DOT_RADIUS = 1.9
+const DOT_RADIUS = 2.25
 const ACCENT = 'var(--bill-accent)'
 const COMPARISON = 'var(--bill-comparison)'
 const BUDGET_COLOR = 'var(--bill-error)'
@@ -262,7 +262,7 @@ const styles = {
     '--bill-on-primary': 'light-dark(#fff, #171717)',
     '--bill-primary-hover': 'light-dark(#333, #ccc)',
     '--bill-accent': 'light-dark(#0070f3, #78aaff)',
-    '--bill-comparison': 'var(--bill-muted)',
+    '--bill-comparison': 'light-dark(#595959, #cfcfcf)',
     '--bill-income': 'light-dark(#0761d1, #78aaff)',
     '--bill-error': 'light-dark(#c50000, #ff9696)',
     '--bill-error-border': 'light-dark(#f7d4d6, #652b2b)',
@@ -434,8 +434,16 @@ function ChartTooltip({ pointer, children }) {
   })
 }
 
-function Dot({ x, y, radius = DOT_RADIUS, opacity }) {
-  return jsx('circle', { cx: x, cy: y, r: radius, opacity })
+function Dot({ x, y, radius = DOT_RADIUS, opacity, stroke, strokeWidth }) {
+  return jsx('circle', { cx: x, cy: y, r: radius, opacity, stroke, strokeWidth })
+}
+
+function dotAppearance(depth) {
+  const strength = depth ** 0.85
+  return {
+    radius: 0.55 + (DOT_RADIUS - 0.55) * strength,
+    opacity: 0.16 + 0.84 * strength,
+  }
 }
 
 function DotSwatch({ color }) {
@@ -473,27 +481,45 @@ function areaDots(rows, x, y) {
     rows.filter((item) => item[key] !== null).map((item) => [x(item.month), y(item[key])]),
     baseline,
   ))
-  const seriesDots = [[], []]
+  const fills = [[], []]
+  const outlines = [[], []]
+  const sharedOutline = []
   for (const column of new Set([...previous.keys(), ...current.keys()])) {
-    const previousRow = previous.get(column) ?? 0
-    const currentRow = current.get(column) ?? 0
+    const edges = [previous.get(column), current.get(column)]
+    const [previousRow = 0, currentRow = 0] = edges
+    const dotX = column * DOT_PITCH
     for (let row = Math.min(0, previousRow, currentRow); row <= Math.max(0, previousRow, currentRow); row++) {
-      if (row === 0) continue
-      const inPrevious = Math.sign(row) === Math.sign(previousRow) && Math.abs(row) <= Math.abs(previousRow)
-      const inCurrent = Math.sign(row) === Math.sign(currentRow) && Math.abs(row) <= Math.abs(currentRow)
-      // Alternate the two colors in shared cells so that both areas remain visible.
-      const index = inPrevious && inCurrent ? Math.abs(column + row) % 2 : Number(inCurrent)
-      const edgeRow = index === 0 ? previousRow : currentRow
-      seriesDots[index].push(jsx(Dot, {
-        x: column * DOT_PITCH,
-        y: baseline - (row - Math.sign(row) / 2) * DOT_PITCH,
-        opacity: 0.25 + 0.7 * Math.abs(row / edgeRow),
+      if (row === 0 || edges.includes(row)) continue
+      const inCurrent = Math.sign(row) === Math.sign(currentRow) && Math.abs(row) < Math.abs(currentRow)
+      const edgeRow = inCurrent ? currentRow : previousRow
+      const { radius, opacity } = dotAppearance(Math.abs(row / edgeRow))
+      fills[Number(inCurrent)].push(jsx(Dot, {
+        x: dotX, y: baseline - row * DOT_PITCH,
+        radius: radius * 0.82, opacity: opacity * (inCurrent ? 0.55 : 0.26),
       }, `${column}:${row}`))
     }
+
+    if (edges[0] !== undefined && edges[0] === edges[1]) {
+      sharedOutline.push(jsx(Dot, {
+        x: dotX, y: baseline - edges[0] * DOT_PITCH, radius: 1.85, stroke: COMPARISON, strokeWidth: 1.1,
+      }, column))
+    } else {
+      for (const [index, edge] of edges.entries()) {
+        if (edge === undefined) continue
+        outlines[index].push(jsx(Dot, { x: dotX, y: baseline - edge * DOT_PITCH }, column))
+      }
+    }
   }
-  return AREA_SERIES.map(({ key, color }, index) => jsx('g', {
-    fill: color, 'aria-hidden': true, children: seriesDots[index],
-  }, key))
+
+  return [
+    ...AREA_SERIES.map(({ key, color }, index) => jsx('g', {
+      fill: color, 'aria-hidden': true, 'data-area-fill': key, children: fills[index],
+    }, `fill-${key}`)),
+    ...AREA_SERIES.map(({ key, color }, index) => jsx('g', {
+      fill: color, 'aria-hidden': true, 'data-area-outline': key, children: outlines[index],
+    }, `outline-${key}`)),
+    jsx('g', { fill: ACCENT, 'aria-hidden': true, 'data-area-outline': 'shared', children: sharedOutline }, 'shared'),
+  ]
 }
 
 function DotBar({ center, start, end, color, highlighted }) {
@@ -504,8 +530,9 @@ function DotBar({ center, start, end, color, highlighted }) {
     children: Array.from({ length: rows }, (_, row) => {
       const distance = Math.min(Math.abs(end - start), (row + 0.5) * DOT_PITCH)
       const y = start + direction * distance
+      const appearance = dotAppearance((row + 1) / rows)
       return [-DOT_PITCH, 0, DOT_PITCH].map((offset) => jsx(Dot, {
-        x: center + offset, y, opacity: 0.35 + 0.65 * (row + 1) / rows,
+        x: center + offset, y, ...appearance,
       }, `${row}:${offset}`))
     }),
   })
@@ -529,8 +556,11 @@ function AreaChart({ months }) {
   if (!rows.length) return jsx(EmptyChart, {})
   const hitWidth = x(2) - x(1)
   const hovered = rows.find((item) => item.month === hoveredMonth)
-  const ticks = new Set([max, (max + min) / 2, min, 0])
-  const grid = Array.from(ticks, (value) => {
+  const ticks = [0]
+  for (const value of [max, min, (max + min) / 2]) {
+    if (ticks.every((tick) => Math.abs(y(tick) - y(value)) >= 16)) ticks.push(value)
+  }
+  const grid = ticks.map((value) => {
     const yy = y(value)
     return jsxs(Fragment, {
       children: [
@@ -670,9 +700,14 @@ for (let col = -donutGridRadius; col <= donutGridRadius; col++) {
   for (let row = -donutGridRadius; row <= donutGridRadius; row++) {
     const dx = col * DOT_PITCH
     const dy = row * DOT_PITCH
-    const radius = Math.hypot(dx, dy)
-    if (radius < DONUT_INNER || radius > DONUT_OUTER) continue
-    DONUT_DOTS.push({ x: DONUT_CENTER + dx, y: DONUT_CENTER + dy, angle: donutAngle(dx, dy) })
+    const distance = Math.hypot(dx, dy)
+    if (distance < DONUT_INNER || distance > DONUT_OUTER) continue
+    const ringPosition = (distance - DONUT_INNER) / (DONUT_OUTER - DONUT_INNER)
+    const ringDepth = 1 - Math.abs(2 * ringPosition - 1)
+    DONUT_DOTS.push({
+      x: DONUT_CENTER + dx, y: DONUT_CENTER + dy, angle: donutAngle(dx, dy),
+      ...dotAppearance(0.45 + 0.55 * ringDepth),
+    })
   }
 }
 
@@ -759,7 +794,7 @@ function DonutChart({ categories, categoryColors, total, label }) {
           ...sectors.map(({ type, color, dots }) => jsx('g', {
             fill: color, opacity: !hovered || hovered.type === type ? 1 : 0.28,
             style: { transition: 'opacity 120ms ease' }, 'aria-hidden': true,
-            children: dots.map(({ x, y }) => jsx(Dot, { x, y }, `${x}:${y}`)),
+            children: dots.map(({ x, y, radius, opacity }) => jsx(Dot, { x, y, radius, opacity }, `${x}:${y}`)),
           }, type)),
           jsx('text', { x: DONUT_CENTER, y: 94, textAnchor: 'middle', fill: 'var(--bill-muted)', fontSize: 12, children: '支出' }),
           jsx('text', { x: DONUT_CENTER, y: 115, textAnchor: 'middle', fill: 'var(--bill-text)', fontSize: 17, fontFamily: MONO, fontWeight: 600, children: shortCurrency(total) }),
