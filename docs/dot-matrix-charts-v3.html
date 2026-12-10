@@ -280,11 +280,6 @@
         opacity: 0.4;
         vector-effect: non-scaling-stroke;
       }
-      .chart-hover-frame {
-        fill: none;
-        stroke: var(--blue);
-        vector-effect: non-scaling-stroke;
-      }
       .chart-mark-muted {
         filter: opacity(0.32);
       }
@@ -295,12 +290,6 @@
       }
       .chart-sector-active {
         opacity: 1;
-      }
-      .chart-cell-outline {
-        visibility: hidden;
-      }
-      .chart-cell-active .chart-cell-outline {
-        visibility: visible;
       }
       .chart-tip-date {
         color: var(--muted);
@@ -1312,9 +1301,6 @@
           const x = xs[index];
           updateReadout(index);
           guide.replaceChildren();
-          add(guide, "rect", {
-            x: left, y: 30, width, height: 246, rx: 4, class: "chart-hover-frame",
-          });
           add(guide, "line", {
             x1: x, x2: x, y1: 36, y2: 244, class: "chart-guide",
           });
@@ -1534,17 +1520,9 @@
                 );
               }
             }
-            add(cell, "rect", {
-              x: x - step / 2 + 2, y: y - step / 2 + 2,
-              width: step - 4, height: step - 4, rx: 3,
-              class: "chart-hover-frame chart-cell-outline",
-            });
             tipTarget(s, x - step / 2, y - step / 2, step, step, x, y,
               `第 ${week + 1} 周 · ${days[day]} · ${value} 笔`,
-              (active) => {
-                highlightMarks(cells, active ? index : -1);
-                cell.classList.toggle("chart-cell-active", active);
-              },
+              (active) => highlightMarks(cells, active ? index : -1),
             );
           });
         });

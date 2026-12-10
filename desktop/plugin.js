@@ -12,7 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@hermes/plugin-sdk'
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { jsx, jsxs, Fragment } from 'react/jsx-runtime'
 
 const COLORS = [
@@ -28,7 +28,8 @@ const DOT_PITCH = 6
 const DOT_RADIUS = 2.25
 const ACCENT = 'var(--bill-accent)'
 const COMPARISON = 'var(--bill-comparison)'
-const BUDGET_COLOR = 'var(--bill-error)'
+const BUDGET_COLOR = 'light-dark(#ab570a, #f5a623)'
+const OVER_BUDGET_COLOR = 'var(--bill-error)'
 const DONUT_CENTER = 100
 const DONUT_OUTER = 94
 const DONUT_INNER = 61
@@ -315,8 +316,8 @@ const styles = {
   tooltip: {
     position: 'absolute', zIndex: 2, boxSizing: 'border-box', width: 'max-content',
     maxWidth: 'min(220px, 100%)', padding: '8px 12px',
-    border: '1px solid var(--bill-border)', borderRadius: 6,
-    background: 'var(--bill-surface)', color: 'var(--bill-text)',
+    border: '1px solid var(--bill-border)', borderRadius: 8,
+    background: 'var(--bill-inset)', color: 'var(--bill-text)',
     boxShadow: '0 2px 2px #0000000a, 0 8px 16px -4px #0000000a',
     fontFamily: MONO, fontSize: 12, lineHeight: '16px',
     pointerEvents: 'none', fontVariantNumeric: 'tabular-nums', overflowWrap: 'anywhere',
@@ -410,32 +411,88 @@ function EmptyChart() {
   return jsx('div', { style: styles.empty, children: '暂无数据' })
 }
 
-function tooltipPosition(event) {
-  const root = event.currentTarget.closest('[data-chart-root]')
-  if (!root) return { x: 0, y: 0, flipY: false }
-  const rootRect = root.getBoundingClientRect()
-  const targetRect = event.currentTarget.getBoundingClientRect()
-  const clientX = Number.isFinite(event.clientX) ? event.clientX : targetRect.left + targetRect.width / 2
-  const clientY = Number.isFinite(event.clientY) ? event.clientY : targetRect.top + targetRect.height / 2
-  const x = clientX - rootRect.left
-  const y = clientY - rootRect.top
-  return { x, y, flipY: y > rootRect.height - 85 }
-}
-
-function ChartTooltip({ pointer, children }) {
-  const translateY = pointer.flipY ? 'calc(-100% - 12px)' : '12px'
-  return jsx('div', {
-    role: 'tooltip',
-    style: {
-      ...styles.tooltip, left: `clamp(0px, ${pointer.x + 12}px, 100% - 220px)`,
-      top: pointer.y, transform: `translateY(${translateY})`,
-    },
-    children,
+function ChartTooltip({ svgRef, x, y, title, rows }) {
+  const tooltipRef = useRef(null)
+  useLayoutEffect(() => {
+    const tooltip = tooltipRef.current
+    const svg = svgRef.current
+    const root = tooltip.parentElement
+    function position() {
+      const transform = svg.getScreenCTM()
+      if (!transform) return
+      const anchor = new DOMPoint(x, y).matrixTransform(transform)
+      const bounds = root.getBoundingClientRect()
+      const tipWidth = tooltip.offsetWidth
+      const tipHeight = tooltip.offsetHeight
+      const localX = anchor.x - bounds.left
+      const localY = anchor.y - bounds.top
+      const right = localX + 12
+      const left = right + tipWidth <= bounds.width ? right : localX - tipWidth - 12
+      const below = localY + 12
+      const top = below + tipHeight <= bounds.height ? below : localY - tipHeight - 12
+      tooltip.style.left = `${Math.max(0, Math.min(left, bounds.width - tipWidth))}px`
+      tooltip.style.top = `${Math.max(0, Math.min(top, bounds.height - tipHeight))}px`
+    }
+    position()
+    const observer = new ResizeObserver(position)
+    for (const element of [root, svg, tooltip]) observer.observe(element)
+    return () => observer.disconnect()
+  }, [svgRef, x, y])
+  return jsxs('div', {
+    ref: tooltipRef, role: 'tooltip', style: styles.tooltip,
+    children: [
+      jsx('div', { style: { color: 'var(--bill-muted)', marginBottom: 6 }, children: title }),
+      ...rows.map(([label, value, color]) => jsxs('div', {
+        style: { display: 'grid', gridTemplateColumns: '7px minmax(0, 1fr) auto', alignItems: 'center', gap: 8, marginTop: 4 },
+        children: [
+          jsx('span', { 'aria-hidden': true, style: { width: 7, height: 7, borderRadius: '50%', background: color } }),
+          jsx('span', { children: label }),
+          jsx('strong', { children: value }),
+        ],
+      }, label)),
+    ],
   })
 }
 
-function Dot({ x, y, radius = DOT_RADIUS, opacity, stroke, strokeWidth }) {
-  return jsx('circle', { cx: x, cy: y, r: radius, opacity, stroke, strokeWidth })
+function Dot({ x, y, radius = DOT_RADIUS, opacity, stroke, strokeWidth, paintOrder }) {
+  return jsx('circle', { cx: x, cy: y, r: radius, opacity, stroke, strokeWidth, paintOrder })
+}
+
+function DotLine({ points, color, activeMonth, coincident }) {
+  const connectors = []
+  for (let index = 1; index < points.length; index++) {
+    const from = points[index - 1]
+    const to = points[index]
+    const dx = to.x - from.x
+    const dy = to.y - from.y
+    const steps = Math.round(Math.hypot(dx, dy) / DOT_PITCH)
+    for (let step = 1; step < steps; step++) {
+      const fraction = step / steps
+      connectors.push(jsx(Dot, {
+        x: from.x + dx * fraction, y: from.y + dy * fraction, radius: DOT_RADIUS * 0.45,
+      }, `${index}:${step}`))
+    }
+  }
+  return jsxs('g', {
+    fill: color, 'aria-hidden': true, pointerEvents: 'none',
+    children: [
+      ...connectors,
+      ...points.map(({ month, x, y }) => jsx(Dot, {
+        x, y,
+        radius: DOT_RADIUS * 1.18 * (month === activeMonth ? 1.5 : 1),
+        stroke: coincident?.has(month) ? COMPARISON : 'var(--bill-surface)',
+        strokeWidth: coincident?.has(month) ? 2 : 1.25, paintOrder: 'stroke',
+      }, month)),
+    ],
+  })
+}
+
+function ChartGuide({ x, top, bottom }) {
+  return jsx('line', {
+    x1: x, x2: x, y1: top, y2: bottom,
+    stroke: 'var(--bill-muted)', opacity: 0.4, vectorEffect: 'non-scaling-stroke',
+    'aria-hidden': true, pointerEvents: 'none',
+  })
 }
 
 function dotAppearance(depth) {
@@ -475,15 +532,11 @@ function areaColumns(points, baseline) {
   return columns
 }
 
-function areaDots(rows, x, y) {
-  const baseline = y(0)
-  const [previous, current] = AREA_SERIES.map(({ key }) => areaColumns(
-    rows.filter((item) => item[key] !== null).map((item) => [x(item.month), y(item[key])]),
-    baseline,
+function areaDots(series, baseline) {
+  const [previous, current] = series.map((points) => areaColumns(
+    points.map(({ x, y }) => [x, y]), baseline,
   ))
   const fills = [[], []]
-  const outlines = [[], []]
-  const sharedOutline = []
   for (const column of new Set([...previous.keys(), ...current.keys()])) {
     const edges = [previous.get(column), current.get(column)]
     const [previousRow = 0, currentRow = 0] = edges
@@ -498,35 +551,18 @@ function areaDots(rows, x, y) {
         radius: radius * 0.82, opacity: opacity * (inCurrent ? 0.55 : 0.26),
       }, `${column}:${row}`))
     }
-
-    if (edges[0] !== undefined && edges[0] === edges[1]) {
-      sharedOutline.push(jsx(Dot, {
-        x: dotX, y: baseline - edges[0] * DOT_PITCH, radius: 1.85, stroke: COMPARISON, strokeWidth: 1.1,
-      }, column))
-    } else {
-      for (const [index, edge] of edges.entries()) {
-        if (edge === undefined) continue
-        outlines[index].push(jsx(Dot, { x: dotX, y: baseline - edge * DOT_PITCH }, column))
-      }
-    }
   }
 
-  return [
-    ...AREA_SERIES.map(({ key, color }, index) => jsx('g', {
-      fill: color, 'aria-hidden': true, 'data-area-fill': key, children: fills[index],
-    }, `fill-${key}`)),
-    ...AREA_SERIES.map(({ key, color }, index) => jsx('g', {
-      fill: color, 'aria-hidden': true, 'data-area-outline': key, children: outlines[index],
-    }, `outline-${key}`)),
-    jsx('g', { fill: ACCENT, 'aria-hidden': true, 'data-area-outline': 'shared', children: sharedOutline }, 'shared'),
-  ]
+  return AREA_SERIES.map(({ key, color }, index) => jsx('g', {
+    fill: color, 'aria-hidden': true, 'data-area-fill': key, children: fills[index],
+  }, `fill-${key}`))
 }
 
-function DotBar({ center, start, end, color, highlighted }) {
+function DotBar({ center, start, end, color, opacity }) {
   const rows = Math.max(1, Math.round(Math.abs(end - start) / DOT_PITCH))
   const direction = Math.sign(end - start)
   return jsx('g', {
-    fill: color, opacity: highlighted ? 1 : 0.86, 'aria-hidden': true,
+    fill: color, opacity, 'aria-hidden': true,
     children: Array.from({ length: rows }, (_, row) => {
       const distance = Math.min(Math.abs(end - start), (row + 0.5) * DOT_PITCH)
       const y = start + direction * distance
@@ -540,18 +576,22 @@ function DotBar({ center, start, end, color, highlighted }) {
 
 function AreaChart({ months }) {
   const [hoveredMonth, setHoveredMonth] = useState(null)
-  const [pointer, setPointer] = useState(null)
+  const svgRef = useRef(null)
   const width = 480
   const height = 220
   const padding = { left: 64, right: 18, top: 18, bottom: 28 }
-  const { rows, x, y, min, max, dots } = useMemo(() => {
+  const { rows, x, y, min, max, dots, series, coincident } = useMemo(() => {
     const rows = months.filter((item) => item.cumulative !== null || item.lastYearCumulative !== null)
     const values = rows.flatMap((item) => [item.cumulative, item.lastYearCumulative]).filter((value) => value !== null)
     const max = Math.max(...values, 1)
     const min = Math.min(...values, 0)
     const x = (month) => padding.left + ((month - 1) / 11) * (width - padding.left - padding.right)
     const y = (value) => padding.top + (max - value) / (max - min) * (height - padding.top - padding.bottom)
-    return { rows, x, y, min, max, dots: areaDots(rows, x, y) }
+    const series = AREA_SERIES.map(({ key }) => rows
+      .filter((item) => item[key] !== null)
+      .map((item) => ({ month: item.month, x: x(item.month), y: y(item[key]) })))
+    const coincident = new Set(rows.filter((item) => item.cumulative === item.lastYearCumulative).map((item) => item.month))
+    return { rows, x, y, min, max, dots: areaDots(series, y(0)), series, coincident }
   }, [months])
   if (!rows.length) return jsx(EmptyChart, {})
   const hitWidth = x(2) - x(1)
@@ -569,30 +609,19 @@ function AreaChart({ months }) {
       ],
     }, value)
   })
-  const showMonth = (item, event) => {
-    setHoveredMonth(item.month)
-    setPointer(tooltipPosition(event))
-  }
-  const clearMonth = () => {
-    setHoveredMonth(null)
-    setPointer(null)
-  }
-  return jsxs('div', { className: 'hermes-bill-cartesian-layout', style: styles.chartWrap, 'data-chart-root': true, onMouseLeave: clearMonth, children: [
+  const clearMonth = () => setHoveredMonth(null)
+  return jsxs('div', { className: 'hermes-bill-cartesian-layout', style: styles.chartWrap, children: [
     jsxs('svg', {
+      ref: svgRef,
       viewBox: `0 0 ${width} ${height}`, style: styles.chart, role: 'group', 'aria-label': '累计净支出点阵面积图',
       'data-dot-chart': 'area',
       children: [
         ...grid,
         ...dots,
-        hovered ? jsx('line', {
-          x1: x(hovered.month), x2: x(hovered.month), y1: padding.top, y2: height - padding.bottom,
-          stroke: ACCENT, strokeWidth: 1, strokeDasharray: '4 3', opacity: 0.75,
-        }) : null,
-        ...AREA_SERIES.map(({ key, color }) => hovered?.[key] != null && jsx('circle', {
-          cx: x(hovered.month),
-          cy: y(hovered[key]),
-          r: 4, fill: color, stroke: 'var(--bill-surface)', strokeWidth: 1, 'aria-hidden': true,
-        }, `highlight-${key}`)),
+        hovered && jsx(ChartGuide, { x: x(hovered.month), top: padding.top, bottom: height - padding.bottom }),
+        ...AREA_SERIES.map(({ key, color }, index) => jsx(DotLine, {
+          points: series[index], color, activeMonth: hoveredMonth, coincident: index === 1 ? coincident : undefined,
+        }, key)),
         ...MONTHS.map((month) => jsx('text', { x: x(month), y: height - 8, textAnchor: 'middle', fill: 'var(--bill-muted)', fontSize: 11, children: month }, month)),
         ...rows.map((item) => jsx('rect', {
           x: x(item.month) - hitWidth / 2, y: padding.top,
@@ -600,8 +629,9 @@ function AreaChart({ months }) {
           fill: 'transparent', tabIndex: 0, role: 'button',
           'aria-label': `${item.month}月，今年 ${item.cumulative === null ? '无数据' : currency(item.cumulative)}，去年同期 ${item.lastYearCumulative === null ? '无数据' : currency(item.lastYearCumulative)}`,
           style: { cursor: 'crosshair' },
-          onMouseEnter: (event) => showMonth(item, event), onMouseMove: (event) => showMonth(item, event), onMouseLeave: clearMonth,
-          onFocus: (event) => showMonth(item, event), onBlur: clearMonth,
+          onPointerEnter: () => setHoveredMonth(item.month), onPointerLeave: clearMonth,
+          onFocus: () => setHoveredMonth(item.month), onBlur: clearMonth,
+          onKeyDown: (event) => { if (event.key === 'Escape') clearMonth() },
         }, `hit-${item.month}`)),
       ],
     }),
@@ -612,20 +642,17 @@ function AreaChart({ months }) {
         children: [jsx(DotSwatch, { color }), label],
       }, key)),
     }),
-    hovered && pointer ? jsx(ChartTooltip, {
-      pointer,
-      children: jsxs('div', { children: [
-        jsx('div', { style: { fontWeight: 600 }, children: `${hovered.month} 月` }),
-        jsx('div', { children: `去年同期：${hovered.lastYearCumulative === null ? '--' : currency(hovered.lastYearCumulative)}` }),
-        jsx('div', { children: `今年：${hovered.cumulative === null ? '--' : currency(hovered.cumulative)}` }),
-      ] }),
+    hovered ? jsx(ChartTooltip, {
+      svgRef, x: x(hovered.month), y: y(Math.max(hovered.cumulative ?? -Infinity, hovered.lastYearCumulative ?? -Infinity)),
+      title: `${hovered.month} 月`,
+      rows: AREA_SERIES.map(({ key, label, color }) => [label, hovered[key] === null ? '--' : currency(hovered[key]), color]),
     }) : null,
   ] })
 }
 
 function BarChart({ months }) {
   const [hoveredMonth, setHoveredMonth] = useState(null)
-  const [pointer, setPointer] = useState(null)
+  const svgRef = useRef(null)
   const populated = months.filter((item) => item.amount !== null)
   if (!populated.length) return jsx(EmptyChart, {})
   const width = 480
@@ -635,57 +662,59 @@ function BarChart({ months }) {
   const min = Math.min(0, ...populated.map((item) => item.amount))
   const plotWidth = width - padding.left - padding.right
   const step = plotWidth / 12
+  const x = (month) => padding.left + (month - 0.5) * step
   const y = (value) => padding.top + (max - value) / (max - min) * (height - padding.top - padding.bottom)
   const baseline = y(0)
   const budgetY = y(BUDGET)
-  const hovered = months.find((item) => item.month === hoveredMonth && item.amount !== null)
-  const showMonth = (item, event) => {
-    setHoveredMonth(item.month)
-    setPointer(tooltipPosition(event))
-  }
-  const clearMonth = () => {
-    setHoveredMonth(null)
-    setPointer(null)
-  }
-  return jsxs('div', { className: 'hermes-bill-cartesian-layout', style: styles.chartWrap, 'data-chart-root': true, onMouseLeave: clearMonth, children: [
+  const amounts = new Map(months.map(({ month, amount }) => [month, amount]))
+  const hoveredAmount = amounts.get(hoveredMonth) ?? null
+  const budgetPoints = MONTHS.map((month) => ({ month, x: x(month), y: budgetY }))
+  const clearMonth = () => setHoveredMonth(null)
+  return jsxs('div', { className: 'hermes-bill-cartesian-layout', style: styles.chartWrap, children: [
     jsxs('svg', {
+      ref: svgRef,
       viewBox: `0 0 ${width} ${height}`, style: styles.chart, role: 'group', 'aria-label': '每月净支出点阵柱状图',
       'data-dot-chart': 'bar',
       children: [
         jsx('line', { x1: padding.left, x2: width - padding.right, y1: baseline, y2: baseline, stroke: 'var(--bill-border)' }),
         jsx('text', { x: padding.left - 8, y: baseline + 4, textAnchor: 'end', fill: 'var(--bill-muted)', fontSize: 11, children: '¥0' }),
-        ...months.map((item) => {
-          const center = padding.left + (item.month - 0.5) * step
+        hoveredMonth !== null && jsx(ChartGuide, { x: x(hoveredMonth), top: padding.top, bottom: height - padding.bottom }),
+        ...MONTHS.map((month) => {
+          const center = x(month)
+          const amount = amounts.get(month) ?? null
           return jsxs(Fragment, {
             children: [
-              item.amount === null ? null : jsx(DotBar, {
-                center, start: baseline, end: y(item.amount),
-                color: item.amount >= BUDGET ? BUDGET_COLOR : ACCENT,
-                highlighted: hoveredMonth === item.month,
+              amount === null ? null : jsx(DotBar, {
+                center, start: baseline, end: y(amount),
+                color: amount >= BUDGET ? OVER_BUDGET_COLOR : ACCENT,
+                opacity: hoveredMonth === null ? 0.86 : hoveredMonth === month ? 1 : 0.3,
               }),
-              jsx('text', { x: center, y: height - 8, textAnchor: 'middle', fill: 'var(--bill-muted)', fontSize: 11, children: item.month }),
-              item.amount === null ? null : jsx('rect', {
-                x: padding.left + (item.month - 1) * step, y: padding.top, width: step, height: height - padding.top - padding.bottom,
-                fill: 'transparent', tabIndex: 0, role: 'button', 'aria-label': `${item.month}月净支出 ${currency(item.amount)}`,
+              jsx('text', { x: center, y: height - 8, textAnchor: 'middle', fill: 'var(--bill-muted)', fontSize: 11, children: month }),
+              jsx('rect', {
+                x: center - step / 2, y: padding.top, width: step, height: height - padding.top - padding.bottom,
+                fill: 'transparent', tabIndex: 0, role: 'button',
+                'aria-label': `${month}月净支出 ${amount === null ? '无数据' : currency(amount)}，预算 ${currency(BUDGET)}`,
                 style: { cursor: 'pointer' },
-                onMouseEnter: (event) => showMonth(item, event), onMouseMove: (event) => showMonth(item, event), onMouseLeave: clearMonth,
-                onFocus: (event) => showMonth(item, event), onBlur: clearMonth,
+                onPointerEnter: () => setHoveredMonth(month), onPointerLeave: clearMonth,
+                onFocus: () => setHoveredMonth(month), onBlur: clearMonth,
+                onKeyDown: (event) => { if (event.key === 'Escape') clearMonth() },
               }),
             ],
-          }, item.month)
+          }, month)
         }),
-        jsx('line', {
-          x1: padding.left, x2: width - padding.right, y1: budgetY, y2: budgetY,
-          stroke: BUDGET_COLOR, strokeWidth: 1.5, strokeDasharray: '2 4', strokeLinecap: 'round', pointerEvents: 'none',
-        }),
+        jsx(DotLine, { points: budgetPoints, color: BUDGET_COLOR, activeMonth: hoveredMonth }),
         jsx('text', {
           x: padding.left - 8, y: budgetY + 4, textAnchor: 'end', fill: BUDGET_COLOR, fontSize: 11, pointerEvents: 'none', children: shortCurrency(BUDGET),
         }),
       ],
     }),
-    hovered && pointer ? jsx(ChartTooltip, {
-      pointer,
-      children: `${hovered.month} 月净支出：${currency(hovered.amount)}`,
+    hoveredMonth !== null ? jsx(ChartTooltip, {
+      svgRef, x: x(hoveredMonth), y: y(Math.max(BUDGET, hoveredAmount ?? BUDGET)),
+      title: `${hoveredMonth} 月`,
+      rows: [
+        ['净支出', hoveredAmount === null ? '--' : currency(hoveredAmount), hoveredAmount >= BUDGET ? OVER_BUDGET_COLOR : ACCENT],
+        ['预算', currency(BUDGET), BUDGET_COLOR],
+      ],
     }) : null,
   ] })
 }
@@ -713,8 +742,8 @@ for (let col = -donutGridRadius; col <= donutGridRadius; col++) {
 
 function DonutChart({ categories, categoryColors, total, label }) {
   const layoutRef = useRef(null)
+  const svgRef = useRef(null)
   const [hoveredType, setHoveredType] = useState(null)
-  const [pointer, setPointer] = useState(null)
   const [legendPage, setLegendPage] = useState(0)
   const [legendPageSize, setLegendPageSize] = useState(LEGEND_PAGE_SIZE)
   useEffect(() => {
@@ -736,8 +765,10 @@ function DonutChart({ categories, categoryColors, total, label }) {
   const sectors = useMemo(() => {
     let end = 0
     const result = categories.map((category, index) => {
+      const start = end
       end += category.amount / total
-      return { ...category, end, color: categoryColors.get(category.type) ?? COLORS[index % COLORS.length], dots: [] }
+      const angle = (start + end) * Math.PI - Math.PI / 2
+      return { ...category, end, angle, color: categoryColors.get(category.type) ?? COLORS[index % COLORS.length], dots: [] }
     })
     for (const dot of DONUT_DOTS) {
       const sector = result.find((item) => dot.angle < item.end) ?? result.at(-1)
@@ -751,14 +782,8 @@ function DonutChart({ categories, categoryColors, total, label }) {
   const page = Math.min(legendPage, legendPages - 1)
   const firstItem = page * legendPageSize
   const hovered = sectors.find((sector) => sector.type === hoveredType)
-  const showCategory = (event, type) => {
-    setHoveredType(type)
-    setPointer(tooltipPosition(event))
-  }
-  const clearCategory = () => {
-    setHoveredType(null)
-    setPointer(null)
-  }
+  const anchorRadius = (DONUT_INNER + DONUT_OUTER) / 2
+  const clearCategory = () => setHoveredType(null)
   const changeLegendPage = (nextPage) => {
     clearCategory()
     setLegendPage(nextPage)
@@ -776,16 +801,16 @@ function DonutChart({ categories, categoryColors, total, label }) {
     }
     const angle = donutAngle(dx, dy)
     const sector = sectors.find((item) => angle < item.end) ?? sectors.at(-1)
-    showCategory(event, sector.type)
+    setHoveredType(sector.type)
   }
 
   return jsxs('div', {
     className: 'hermes-bill-donut-layout',
     ref: layoutRef,
     style: styles.donutWrap,
-    'data-chart-root': true,
     children: [
       jsxs('svg', {
+        ref: svgRef,
         viewBox: '0 0 200 200', style: styles.donut,
         role: 'img', 'aria-label': label, 'data-dot-chart': 'donut',
         onPointerMove: showSectorAtPointer, onPointerLeave: clearCategory,
@@ -805,11 +830,11 @@ function DonutChart({ categories, categoryColors, total, label }) {
           style: { ...styles.legendRow, background: hovered?.type === type ? 'var(--bill-inset)' : 'transparent' },
           tabIndex: 0,
           'aria-label': `${type} ${currency(amount)}，占比 ${percent(share)}`,
-          onPointerEnter: (event) => showCategory(event, type),
-          onPointerMove: (event) => showCategory(event, type),
+          onPointerEnter: () => setHoveredType(type),
           onPointerLeave: clearCategory,
-          onFocus: (event) => showCategory(event, type),
+          onFocus: () => setHoveredType(type),
           onBlur: clearCategory,
+          onKeyDown: (event) => { if (event.key === 'Escape') clearCategory() },
           children: [
             jsx(DotSwatch, { color }),
             jsx('span', { style: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }, children: `${type} · ${count} 笔` }),
@@ -828,9 +853,11 @@ function DonutChart({ categories, categoryColors, total, label }) {
           }),
         ] }),
       ] }),
-      hovered && pointer ? jsx(ChartTooltip, {
-        pointer,
-        children: `${hovered.type}：${currency(hovered.amount)}（${percent(hovered.percent)}）`,
+      hovered ? jsx(ChartTooltip, {
+        svgRef, x: DONUT_CENTER + Math.cos(hovered.angle) * anchorRadius,
+        y: DONUT_CENTER + Math.sin(hovered.angle) * anchorRadius,
+        title: hovered.type,
+        rows: [['支出', currency(hovered.amount), hovered.color], ['占比', percent(hovered.percent), hovered.color]],
       }) : null,
     ],
   })
