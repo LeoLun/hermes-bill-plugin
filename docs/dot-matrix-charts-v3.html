@@ -19,6 +19,9 @@
         --green: #78cba5;
         --violet: #bf90ff;
         --cyan: #50e3c2;
+        --amber: #f5a623;
+        --red: #ff9696;
+        --heat-low: #25354d;
         --control: #222;
       }
       body.light {
@@ -34,6 +37,9 @@
         --green: #27845c;
         --violet: #7928ca;
         --cyan: #16816e;
+        --amber: #ab570a;
+        --red: #c50000;
+        --heat-low: #d3e5ff;
         --control: #f5f5f5;
       }
       * {
@@ -246,11 +252,73 @@
         border: 1px solid var(--border);
         border-radius: 8px;
         padding: 9px 12px;
+        width: max-content;
+        max-width: calc(100vw - 16px);
         font:
           12px ui-monospace,
           monospace;
         white-space: pre-line;
         display: none;
+      }
+      .chart-readout {
+        display: flex;
+        align-items: baseline;
+        flex-wrap: wrap;
+        gap: 4px 10px;
+        margin-top: 12px;
+        color: var(--muted);
+        font-size: 12px;
+        font-variant-numeric: tabular-nums;
+      }
+      .chart-readout strong {
+        color: var(--fg);
+        font-size: 22px;
+        font-weight: 600;
+      }
+      .chart-guide {
+        stroke: var(--muted);
+        opacity: 0.4;
+        vector-effect: non-scaling-stroke;
+      }
+      .chart-hover-frame {
+        fill: none;
+        stroke: var(--blue);
+        vector-effect: non-scaling-stroke;
+      }
+      .chart-mark-muted {
+        filter: opacity(0.32);
+      }
+      .chart-point-active {
+        transform-box: fill-box;
+        transform-origin: center;
+        transform: scale(1.5);
+      }
+      .chart-sector-active {
+        opacity: 1;
+      }
+      .chart-cell-outline {
+        visibility: hidden;
+      }
+      .chart-cell-active .chart-cell-outline {
+        visibility: visible;
+      }
+      .chart-tip-date {
+        color: var(--muted);
+        margin-bottom: 6px;
+      }
+      .chart-tip-row {
+        display: grid;
+        grid-template-columns: 7px 1fr auto;
+        align-items: center;
+        gap: 8px;
+      }
+      .chart-tip-row + .chart-tip-row {
+        margin-top: 4px;
+      }
+      .chart-tip-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
       }
       footer {
         margin-top: 22px;
@@ -292,7 +360,7 @@
     <main>
       <header>
         <div>
-          <small>VISUAL SYSTEM / 01—05</small>
+          <small>VISUAL SYSTEM / 01—12</small>
           <h1>Dot Matrix Charts</h1>
         </div>
         <button id="theme" aria-label="切换深浅色">◐ Light</button>
@@ -403,17 +471,112 @@
               <h2>点阵折线图</h2>
               <span class="tag">05 / LINE</span>
             </div>
-            <div class="seg" id="lineModes"></div>
           </div>
+          <div class="chart-readout" id="lineChartReadout"></div>
           <svg
             id="lineChart"
             class="chart"
             style="max-height: 340px"
             viewBox="0 0 540 300"
             role="img"
+            tabindex="0"
             aria-label="多序列点阵折线图"
           ></svg>
           <div class="legend cols-3" id="lineLegend"></div>
+        </article>
+
+        <article class="card">
+          <div class="top">
+            <h2>点阵水平条形图</h2>
+            <span class="tag">06 / HORIZONTAL BAR</span>
+          </div>
+          <svg
+            id="horizontalBar"
+            class="chart"
+            viewBox="0 0 540 300"
+            role="img"
+            aria-label="六类支出金额的水平条形图"
+          ></svg>
+        </article>
+        <article class="card">
+          <div class="top">
+            <h2>点阵组合图</h2>
+            <span class="tag">07 / COMBO</span>
+          </div>
+          <div class="chart-readout" id="comboReadout"></div>
+          <svg
+            id="combo"
+            class="chart"
+            viewBox="0 0 540 300"
+            role="img"
+            tabindex="0"
+            aria-label="月度实际支出柱状图与预算折线图，单位千元"
+          ></svg>
+        </article>
+        <article class="card">
+          <div class="top">
+            <h2>点阵热图</h2>
+            <span class="tag">08 / HEATMAP</span>
+          </div>
+          <svg
+            id="heatmap"
+            class="chart"
+            viewBox="0 0 540 300"
+            role="img"
+            aria-label="12 周的每日交易笔数，颜色越深笔数越多"
+          ></svg>
+        </article>
+        <article class="card">
+          <div class="top">
+            <h2>点阵散点图</h2>
+            <span class="tag">09 / SCATTER</span>
+          </div>
+          <svg
+            id="scatter"
+            class="chart"
+            viewBox="0 0 540 300"
+            role="img"
+            aria-label="每月消费笔数与金额，分别展示餐饮和交通"
+          ></svg>
+        </article>
+        <article class="card">
+          <div class="top">
+            <h2>点阵瀑布图</h2>
+            <span class="tag">10 / WATERFALL</span>
+          </div>
+          <svg
+            id="waterfall"
+            class="chart"
+            viewBox="0 0 540 300"
+            role="img"
+            aria-label="期初余额经收入和多项支出变化后的期末余额，单位千元"
+          ></svg>
+        </article>
+        <article class="card">
+          <div class="top">
+            <h2>点阵直方图</h2>
+            <span class="tag">11 / HISTOGRAM</span>
+          </div>
+          <svg
+            id="histogram"
+            class="chart"
+            viewBox="0 0 540 300"
+            role="img"
+            aria-label="按交易金额分箱的笔数分布"
+          ></svg>
+        </article>
+        <article class="card">
+          <div class="top">
+            <h2>点阵范围图</h2>
+            <span class="tag">12 / RANGE</span>
+          </div>
+          <svg
+            id="range"
+            class="chart"
+            viewBox="0 0 540 300"
+            role="img"
+            aria-label="各周单笔消费的最低与最高金额"
+          ></svg>
         </article>
       </section>
       <footer>DOT MATRIX / SVG RENDERER · DEMO DATA · OFFLINE READY</footer>
@@ -438,7 +601,6 @@
         areaFocus: -1,
         barMode: "group",
         barFocus: -1,
-        lineMode: "dots",
         lineFocus: -1,
       };
       const state = { ...defaults };
@@ -558,18 +720,42 @@
           label(s, 48, y + 4, format(min + ((max - min) * i) / 4), "end");
         }
       }
-      function tip(e, t) {
+      let tooltipAnchor;
+      function tip(svg, x, y, text) {
         const n = $("tip");
-        n.textContent = t;
+        if (n.textContent !== text) n.textContent = text;
+        placeTip(svg, x, y);
+      }
+      function placeTip(svg, x, y) {
+        if (tooltipAnchor?.svg === svg && tooltipAnchor.x === x && tooltipAnchor.y === y)
+          return;
+        tooltipAnchor = { svg, x, y };
+        positionTip();
+      }
+      function positionTip() {
+        if (!tooltipAnchor) return;
+        const { svg, x, y } = tooltipAnchor;
+        const transform = svg.getScreenCTM();
+        if (!transform) return;
+        const n = $("tip");
+        const anchor = new DOMPoint(x, y).matrixTransform(transform);
         n.style.display = "block";
+        const { width, height } = n.getBoundingClientRect();
+        const right = anchor.x + 12;
+        const left = right + width + 8 <= innerWidth
+          ? right
+          : anchor.x - width - 12;
         n.style.left =
-          Math.min(e.clientX + 12, innerWidth - n.offsetWidth - 8) + "px";
+          Math.max(8, Math.min(left, innerWidth - width - 8)) + "px";
         n.style.top =
-          Math.min(e.clientY + 12, innerHeight - n.offsetHeight - 8) + "px";
+          Math.max(8, Math.min(anchor.y + 12, innerHeight - height - 8)) + "px";
       }
       function hide() {
+        tooltipAnchor = undefined;
         $("tip").style.display = "none";
       }
+      window.addEventListener("scroll", positionTip, { capture: true, passive: true });
+      window.addEventListener("resize", positionTip);
       function hit(s, x, y, w, h, move, leave = hide, click) {
         const r = add(s, "rect", {
           x,
@@ -582,6 +768,26 @@
         if (leave) r.addEventListener("pointerleave", leave);
         if (click) r.addEventListener("click", click);
         return r;
+      }
+      function tipTarget(svg, left, top, width, height, x, y, text, highlight) {
+        const target = hit(svg, left, top, width, height, null, () => {
+          highlight(false);
+          hide();
+        });
+        target.addEventListener("pointerenter", () => {
+          highlight(true);
+          tip(svg, x, y, text);
+        });
+      }
+      function highlightMarks(marks, index) {
+        marks.forEach((mark, i) =>
+          mark.classList.toggle("chart-mark-muted", index >= 0 && i !== index),
+        );
+      }
+      function highlightPoints(series, index, active) {
+        series.forEach((markers) =>
+          markers[index].classList.toggle("chart-point-active", active),
+        );
       }
       function lerpSeries(data, t) {
         const i = Math.floor(t),
@@ -664,14 +870,13 @@
       function renderAreaDots(svg, series, min, max, selected = -1) {
         const pitch = state.pitch;
         const fills = add(svg, "g", { "aria-hidden": "true" });
-        const outlines = add(svg, "g", { "aria-hidden": "true" });
-        const maxMark = dotAppearance();
+        const height = (value) => ((value - min) / (max - min)) * 208;
 
         for (let x = 60; x <= 520; x += pitch) {
           const fraction = (x - 60) / 460;
           const edges = series.map(({ data }) => {
             const value = lerpSeries(data, fraction * (data.length - 1));
-            return Math.round((((value - min) / (max - min)) * 208) / pitch);
+            return Math.round(height(value) / pitch);
           });
 
           for (let row = 1; row < Math.max(...edges); row++) {
@@ -692,63 +897,53 @@
               opacity: opacity * emphasis,
             });
           }
-
-          for (const row of new Set(edges)) {
-            const index =
-              edges[selected] === row ? selected : edges.lastIndexOf(row);
-            const shared = edges.findIndex(
-              (edge, other) => edge === row && other !== index,
-            );
-            const emphasis = selected < 0 || index === selected ? 1 : 0.28;
-            const radius =
-              shared < 0
-                ? maxMark.radius
-                : (maxMark.radius * 1.85) / DOT_RADIUS;
-            dot(
-              outlines,
-              x,
-              244 - row * pitch,
-              series[index].color,
-              { radius, opacity: emphasis },
-              series[shared]?.color,
-            );
-          }
         }
+
+        return series.map(({ color, data }, index) => {
+          const points = data.map((value, month) => [
+            60 + (month * 460) / (data.length - 1),
+            244 - height(value),
+          ]);
+          const emphasis = selected < 0 || index === selected ? 1 : 0.28;
+          return renderLineDots(svg, points, color, emphasis);
+        });
       }
 
       function area() {
         const s = $("area");
+        hide();
         s.replaceChildren();
         if (state.areaMode === "single") {
           axes(s, 1800, 2200, (v) => (v / 1000).toFixed(1) + "M");
-          renderAreaDots(s, [{ color: palette[1], data: assets }], 1800, 2200);
+          const markers = renderAreaDots(s, [{ color: palette[1], data: assets }], 1800, 2200);
           [0, 3, 6, 9, 11].forEach((i) =>
             label(s, 60 + (i * 460) / 11, 270, months[i], "middle"),
           );
-          assets.forEach((v, i) =>
-            hit(s, 60 + (i * 460) / 11 - 19, 36, 38, 209, (e) =>
-              tip(
-                e,
-                `${months[i]} · ¥${Math.round(v * 1000).toLocaleString("en-US")}`,
-              ),
-            ),
-          );
+          assets.forEach((v, i) => {
+            const x = 60 + (i * 460) / 11;
+            const y = 244 - ((v - 1800) / 400) * 208;
+            tipTarget(s, x - 19, 36, 38, 209, x, y,
+              `${months[i]} · ¥${Math.round(v * 1000).toLocaleString("en-US")}`,
+              (active) => highlightPoints(markers, i, active),
+            );
+          });
         } else {
           axes(s, 0, 2400, (v) => (v / 1000).toFixed(1) + "M");
-          renderAreaDots(s, multiSeries, 0, 2400, state.areaFocus);
+          const markers = renderAreaDots(s, multiSeries, 0, 2400, state.areaFocus);
+          const visible = state.areaFocus < 0 ? markers : [markers[state.areaFocus]];
           [0, 3, 6, 9, 11].forEach((i) =>
             label(s, 60 + (i * 460) / 11, 270, months[i], "middle"),
           );
           months.forEach((m, i) => {
-            hit(s, 60 + (i * 460) / 11 - 19, 36, 38, 209, (e) => {
-              const lines = [m];
-              multiSeries.forEach((series) =>
-                lines.push(
-                  `${series.name}: ¥${Math.round(series.data[i] * 1000).toLocaleString("en-US")}`,
-                ),
-              );
-              tip(e, lines.join("\n"));
-            });
+            const x = 60 + (i * 460) / 11;
+            const lines = multiSeries.map(({ name, data }) =>
+              `${name}: ¥${Math.round(data[i] * 1000).toLocaleString("en-US")}`,
+            );
+            const primary = multiSeries[Math.max(0, state.areaFocus)].data[i];
+            const y = 244 - (primary / 2400) * 208;
+            tipTarget(s, x - 19, 36, 38, 209, x, y, [m, ...lines].join("\n"),
+              (active) => highlightPoints(visible, i, active),
+            );
           });
         }
         renderAreaLegend();
@@ -781,18 +976,22 @@
             );
           }
         }
+        return group;
       }
 
       function singleBar() {
         const s = $("bar");
         s.replaceChildren();
         axes(s, 0, 60, (value) => value + "K");
+        const bars = [];
         income.forEach((value, index) => {
           const center = 88 + index * 60;
-          renderBarDots(s, center, 18, 0, (value / 60) * 208, palette[1]);
+          const height = (value / 60) * 208;
+          bars.push(renderBarDots(s, center, 18, 0, height, palette[1]));
           label(s, center, 270, shortMonths[index], "middle");
-          hit(s, center - 25, 36, 50, 209, (event) =>
-            tip(event, "¥" + (value * 1000).toLocaleString("en-US")),
+          tipTarget(s, center - 25, 36, 50, 209, center, 244 - height,
+            "¥" + (value * 1000).toLocaleString("en-US"),
+            (active) => highlightMarks(bars, active ? index : -1),
           );
         });
       }
@@ -806,6 +1005,7 @@
       }
       function radial(id, data, donut) {
         const s = $(id);
+        hide();
         s.replaceChildren();
         const p = state.pitch,
           cx = 270,
@@ -814,6 +1014,9 @@
           inner = donut ? 88 : 0;
         const selected = state[id];
         const edge = Math.floor(R / p) * p;
+        const sectors = data.map((_, index) =>
+          add(s, "g", { opacity: selected < 0 || index === selected ? 1 : 0.28 }),
+        );
         for (let x = cx - edge; x <= cx + edge; x += p) {
           for (let y = cy - edge; y <= cy + edge; y += p) {
             const dx = x - cx;
@@ -827,10 +1030,9 @@
               ? 1 - Math.abs(2 * position - 1)
               : 1 - position ** 2;
             const { radius, opacity } = dotAppearance(0.45 + 0.55 * depth);
-            const emphasis = selected < 0 || index === selected ? 1 : 0.28;
-            dot(s, x, y, radialColors[index], {
+            dot(sectors[index], x, y, radialColors[index], {
               radius,
-              opacity: opacity * emphasis,
+              opacity,
             });
           }
         }
@@ -856,6 +1058,13 @@
           );
         }
         const overlay = add(s, "circle", { cx, cy, r: R, fill: "transparent" });
+        let active = -1;
+        function clearSector() {
+          if (active !== -1) sectors[active].classList.remove("chart-sector-active");
+          active = -1;
+          highlightMarks(sectors, -1);
+          hide();
+        }
         overlay.addEventListener("pointermove", (e) => {
           const pt = s.createSVGPoint();
           pt.x = e.clientX;
@@ -864,16 +1073,26 @@
           const dx = a.x - cx,
             dy = a.y - cy;
           if (Math.hypot(dx, dy) < inner) {
-            hide();
+            clearSector();
             return;
           }
           const i = sector(
             ((Math.atan2(dy, dx) * 180) / Math.PI + 450) % 360,
             data,
           );
-          tip(e, data[i][0] + " · " + data[i][1] + "%");
+          if (active === i) return;
+          if (active !== -1) sectors[active].classList.remove("chart-sector-active");
+          active = i;
+          highlightMarks(sectors, i);
+          sectors[i].classList.add("chart-sector-active");
+          const start = data.slice(0, i).reduce((sum, [, value]) => sum + value, 0);
+          const angle = ((start + data[i][1] / 2) * Math.PI) / 50 - Math.PI / 2;
+          const radius = (R + inner) / 2;
+          tip(s, cx + Math.cos(angle) * radius, cy + Math.sin(angle) * radius,
+            data[i][0] + " · " + data[i][1] + "%",
+          );
         });
-        overlay.addEventListener("pointerleave", hide);
+        overlay.addEventListener("pointerleave", clearSector);
         overlay.addEventListener("click", (e) => {
           const pt = s.createSVGPoint();
           pt.x = e.clientX;
@@ -970,20 +1189,6 @@
           w.append(b);
         });
       }
-      function compareTip(e, i) {
-        tip(
-          e,
-          [
-            shortMonths[i],
-            ...compare.map(
-              (a) =>
-                a.name +
-                ": ¥" +
-                Math.round(a.data[i] * 1000).toLocaleString("en-US"),
-            ),
-          ].join("\n"),
-        );
-      }
       function bar() {
         modes(
           "barModes",
@@ -1012,8 +1217,11 @@
         $("barMetric").textContent = stacked ? "¥100,600" : "¥48,600";
         $("barSub").textContent = stacked ? "本月三项合计" : "本月收入";
         axes(s, 0, max, (value) => value + "K");
+        const bars = [];
         shortMonths.forEach((month, index) => {
           const center = 87 + index * 58;
+          const group = add(s, "g", {});
+          bars.push(group);
           let sum = 0;
           compare.forEach(({ data, color }, seriesIndex) => {
             const bottom = stacked ? sum : 0;
@@ -1025,7 +1233,7 @@
             const dimmed =
               state.barFocus >= 0 && state.barFocus !== seriesIndex;
             renderBarDots(
-              s,
+              group,
               x,
               half,
               (bottom / max) * 208,
@@ -1035,66 +1243,507 @@
             );
           });
           label(s, center, 270, month, "middle");
-          hit(s, center - 29, 36, 58, 209, (event) => compareTip(event, index));
+          const peak = stacked ? sum : Math.max(...compare.map(({ data }) => data[index]));
+          const lines = compare.map(({ name, data }) =>
+            `${name}: ¥${Math.round(data[index] * 1000).toLocaleString("en-US")}`,
+          );
+          tipTarget(s, center - 29, 36, 58, 209, center, 244 - (peak / max) * 208,
+            [month, ...lines].join("\n"),
+            (active) => highlightMarks(bars, active ? index : -1),
+          );
         });
         seriesLegend("barLegend", "barFocus", bar);
       }
-      function lineChart() {
-        modes(
-          "lineModes",
-          "lineMode",
-          [
-            ["dots", "纯点阵"],
-            ["connected", "点阵连线"],
-          ],
-          lineChart,
+      function renderLineDots(svg, points, color, opacity = 1, pitch = state.pitch) {
+        const series = add(svg, "g", { opacity, "aria-hidden": "true" });
+        const { radius } = dotAppearance();
+        const connector = { radius: radius * 0.45, opacity: 1 };
+        const marker = { radius: radius * 1.18, opacity: 1 };
+        for (let index = 1; index < points.length; index++) {
+          const [x1, y1] = points[index - 1];
+          const [x2, y2] = points[index];
+          const dx = x2 - x1;
+          const dy = y2 - y1;
+          const steps = Math.round(Math.hypot(dx, dy) / pitch);
+          for (let step = 1; step < steps; step++) {
+            const fraction = step / steps;
+            dot(series, x1 + dx * fraction, y1 + dy * fraction, color, connector);
+          }
+        }
+        return points.map(([x, y]) => {
+          const point = dot(series, x, y, color, marker, "var(--card)");
+          point.setAttribute("paint-order", "stroke");
+          return point;
+        });
+      }
+
+      function chartHover(svg, series, primaryIndex, markers, bars = []) {
+        const readout = $(svg.id + "Readout");
+        const guide = add(svg, "g", { "aria-hidden": "true" });
+        const xs = series[0].points.map(([x]) => x);
+        const spacing = xs[1] - xs[0];
+        const last = xs.length - 1;
+        const left = Math.max(27, xs[0] - spacing / 2);
+        const width = Math.min(539, xs[last] + spacing / 2) - left;
+        const money = (value) =>
+          "¥" + Math.round(value * 1000).toLocaleString("en-US");
+        let active = -1;
+
+        function updateReadout(index) {
+          const primary = series[primaryIndex];
+          const value = document.createElement("strong");
+          value.textContent = money(primary.data[index]);
+          const details = document.createElement("span");
+          details.textContent = [
+            shortMonths[index],
+            primary.name,
+            ...series
+              .filter((item) => item !== primary)
+              .map((item) => item.name + " " + money(item.data[index])),
+          ].join(" · ");
+          readout.replaceChildren(value, details);
+        }
+
+        function show(index) {
+          if (active === index) return;
+          if (active !== -1) highlightPoints(markers, active, false);
+          active = index;
+          highlightPoints(markers, index, true);
+          const x = xs[index];
+          updateReadout(index);
+          guide.replaceChildren();
+          add(guide, "rect", {
+            x: left, y: 30, width, height: 246, rx: 4, class: "chart-hover-frame",
+          });
+          add(guide, "line", {
+            x1: x, x2: x, y1: 36, y2: 244, class: "chart-guide",
+          });
+          bars.forEach((bar, i) =>
+            bar.setAttribute("opacity", i === index ? 1 : 0.3),
+          );
+
+          const tooltip = $("tip");
+          const date = document.createElement("div");
+          date.className = "chart-tip-date";
+          date.textContent = shortMonths[index];
+          tooltip.replaceChildren(date);
+          for (const { name, color, data } of series) {
+            const row = document.createElement("div");
+            row.className = "chart-tip-row";
+            const swatch = document.createElement("span");
+            swatch.className = "chart-tip-dot";
+            swatch.style.backgroundColor = color;
+            swatch.setAttribute("aria-hidden", "true");
+            const label = document.createElement("span");
+            label.textContent = name;
+            const amount = document.createElement("strong");
+            amount.textContent = money(data[index]);
+            row.append(swatch, label, amount);
+            tooltip.append(row);
+          }
+
+          const y = Math.min(...series.map((item) => item.points[index][1]));
+          placeTip(svg, x, y);
+        }
+
+        function reset() {
+          if (active === -1) return;
+          highlightPoints(markers, active, false);
+          active = -1;
+          guide.replaceChildren();
+          bars.forEach((bar) => bar.setAttribute("opacity", 0.86));
+          updateReadout(last);
+          hide();
+        }
+
+        updateReadout(last);
+        hit(
+          svg, left, 30, width, 246,
+          (event) => {
+            const { x } = new DOMPoint(event.clientX, event.clientY)
+              .matrixTransform(svg.getScreenCTM().inverse());
+            show(Math.max(0, Math.min(last, Math.round((x - xs[0]) / spacing))));
+          },
+          reset,
         );
+        svg.onblur = reset;
+        svg.onkeydown = (event) => {
+          if (event.key === "Escape") {
+            reset();
+          } else if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+            event.preventDefault();
+            const step = event.key === "ArrowLeft" ? -1 : 1;
+            const index = active === -1 ? (step < 0 ? last : 0) : active + step;
+            show(Math.max(0, Math.min(last, index)));
+          }
+        };
+      }
+
+      function lineChart() {
         const s = $("lineChart");
         s.replaceChildren();
-        const p = state.pitch;
         axes(s, 0, 60, (v) => v + "K");
         const x0 = 60,
           w = 460,
           y = (v) => 244 - (v / 60) * 208;
-        const mark = dotAppearance();
-        compare.forEach((a, k) => {
+        const series = compare.map((a) => ({
+          ...a,
+          points: a.data.map((v, i) => [x0 + (i * w) / 7, y(v)]),
+        }));
+        const markers = series.map(({ points, color }, k) => {
           const dim = state.lineFocus !== -1 && state.lineFocus !== k;
-          const pts = a.data.map((v, i) => [x0 + (i * w) / 7, y(v)]);
-          if (state.lineMode === "connected")
-            add(s, "polyline", {
-              points: pts.map((z) => z.join(",")).join(" "),
-              fill: "none",
-              stroke: a.color,
-              "stroke-width": 1.2,
-              opacity: dim ? 0.09 : 0.65,
-            });
-          const cells = new Set();
-          for (let i = 0; i < pts.length - 1; i++) {
-            const [x1, y1] = pts[i],
-              [x2, y2] = pts[i + 1],
-              steps = Math.ceil(
-                Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1)) / (p * 0.45),
-              );
-            for (let j = 0; j <= steps; j++) {
-              const t = j / steps,
-                gx = Math.round((x1 + (x2 - x1) * t - x0) / p),
-                gy = Math.round((y1 + (y2 - y1) * t - 244) / p),
-                key = gx + "," + gy;
-              if (cells.has(key)) continue;
-              cells.add(key);
-              dot(s, x0 + gx * p, 244 + gy * p, a.color, {
-                ...mark,
-                opacity: dim ? 0.13 : 1,
-              });
-            }
-          }
+          return renderLineDots(s, points, color, dim ? 0.13 : 1, state.pitch * 0.75);
         });
         shortMonths.forEach((m, i) => {
           const x = x0 + (i * w) / 7;
           label(s, x, 270, m, "middle");
-          hit(s, x - w / 14, 36, w / 7, 209, (e) => compareTip(e, i));
         });
+        const visible = state.lineFocus < 0 ? markers : [markers[state.lineFocus]];
+        chartHover(s, series, Math.max(0, state.lineFocus), visible);
         seriesLegend("lineLegend", "lineFocus", lineChart);
+      }
+
+      const slotCenter = (index, count) => 60 + ((index + 0.5) * 460) / count;
+
+      function chartKey(svg, items) {
+        const spacing = 118;
+        items.forEach(([name, color], index) => {
+          const x = 280 + (index - items.length / 2) * spacing;
+          dot(svg, x, 288, color);
+          label(svg, x + 10, 292, name);
+        });
+      }
+
+      function horizontalBar() {
+        const s = $("horizontalBar");
+        s.replaceChildren();
+        const spending = [
+          ["住房", 8.4],
+          ["餐饮", 5.6],
+          ["交通", 3.8],
+          ["购物", 3.1],
+          ["医疗", 2.2],
+          ["其他", 1.4],
+        ];
+        const pitch = state.pitch;
+        const left = 102;
+        const scale = 40;
+        for (let value = 0; value <= 10; value += 2) {
+          const x = left + value * scale;
+          add(s, "line", { x1: x, x2: x, y1: 34, y2: 248, class: "gridline" });
+          label(s, x, 266, value, "middle");
+        }
+        label(s, 502, 289, "千元", "end");
+        const bars = [];
+        spending.forEach(([name, value], index) => {
+          const y = Math.round((50 + index * 36) / pitch) * pitch;
+          const columns = Math.round((value * scale) / pitch);
+          const half = Math.floor(9 / pitch);
+          label(s, left - 10, y + 4, name, "end");
+          const group = add(s, "g", {});
+          bars.push(group);
+          for (let column = 1; column <= columns; column++) {
+            const appearance = dotAppearance(column / columns);
+            for (let row = -half; row <= half; row++) {
+              dot(
+                group,
+                left + (column - 0.5) * pitch,
+                y + row * pitch,
+                palette[1],
+                appearance,
+              );
+            }
+          }
+          tipTarget(s, left, y - 16, 400, 32, left + columns * pitch, y,
+            `${name} · ¥${Math.round(value * 1000).toLocaleString()}`,
+            (active) => highlightMarks(bars, active ? index : -1),
+          );
+        });
+      }
+
+      function combo() {
+        const s = $("combo");
+        s.replaceChildren();
+        const actual = compare[1].data;
+        const budget = [26, 26, 28, 28, 32, 32, 34, 34];
+        const height = (value) => (value / 40) * 208;
+        axes(s, 0, 40, (value) => value + "K");
+        const points = budget.map((value, index) => [
+          slotCenter(index, budget.length),
+          244 - height(value),
+        ]);
+        const bars = actual.map((value, index) => {
+          const [x] = points[index];
+          label(s, x, 270, shortMonths[index], "middle");
+          return renderBarDots(s, x, 12, 0, height(value), palette[1]);
+        });
+        const budgetColor = "var(--amber)";
+        const markers = renderLineDots(s, points, budgetColor);
+        chartKey(s, [
+          ["实际支出", palette[1]],
+          ["预算", budgetColor],
+        ]);
+        chartHover(s, [
+          {
+            name: "实际支出",
+            color: palette[1],
+            data: actual,
+            points: actual.map((value, index) => [points[index][0], 244 - height(value)]),
+          },
+          { name: "预算", color: budgetColor, data: budget, points },
+        ], 0, [markers], bars);
+      }
+
+      function heatmap() {
+        const s = $("heatmap");
+        s.replaceChildren();
+        const values = [
+          [3, 6, 4, 9, 2, 5, 8, 3, 5, 7, 4, 6],
+          [5, 4, 8, 7, 4, 8, 6, 4, 0, 5, 7, 8],
+          [4, 9, 4, 6, 5, 7, 1, 8, 5, 8, 6, 7],
+          [6, 3, 7, 8, 1, 5, 9, 6, 3, 8, 2, 6],
+          [8, 9, 7, 12, 6, 7, 9, 8, 6, 11, 8, 10],
+          [11, 10, 9, 11, 9, 12, 10, 5, 10, 8, 11, 12],
+          [6, 8, 10, 8, 7, 8, 10, 8, 10, 7, 9, 8],
+        ];
+        const pitch = state.pitch;
+        const step = Math.ceil(27 / pitch) * pitch;
+        const dotsPerSide = Math.floor(22 / pitch);
+        const span = (dotsPerSide - 1) * pitch;
+        const left = 296 - (11 * step) / 2;
+        const days = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"];
+        const heatColor = (value) =>
+          `color-mix(in srgb, var(--blue) ${(value / 12) * 100}%, var(--heat-low))`;
+        const cells = [];
+        values.forEach((weekdays, day) => {
+          const y = 56 + day * step;
+          label(s, left - step / 2 - 8, y + 4, days[day], "end");
+          weekdays.forEach((value, week) => {
+            const x = left + week * step;
+            const appearance = dotAppearance(0.45 + (0.55 * value) / 12);
+            const cell = add(s, "g", {});
+            const index = cells.push(cell) - 1;
+            for (let row = 0; row < dotsPerSide; row++) {
+              for (let col = 0; col < dotsPerSide; col++) {
+                dot(
+                  cell,
+                  x - span / 2 + col * pitch,
+                  y - span / 2 + row * pitch,
+                  heatColor(value),
+                  appearance,
+                );
+              }
+            }
+            add(cell, "rect", {
+              x: x - step / 2 + 2, y: y - step / 2 + 2,
+              width: step - 4, height: step - 4, rx: 3,
+              class: "chart-hover-frame chart-cell-outline",
+            });
+            tipTarget(s, x - step / 2, y - step / 2, step, step, x, y,
+              `第 ${week + 1} 周 · ${days[day]} · ${value} 笔`,
+              (active) => {
+                highlightMarks(cells, active ? index : -1);
+                cell.classList.toggle("chart-cell-active", active);
+              },
+            );
+          });
+        });
+        values[0].forEach((_, index) =>
+          label(s, left + index * step, 29, index + 1, "middle"),
+        );
+        label(s, left - step / 2 - 8, 29, "周次", "end");
+        label(s, 265, 290, "0 笔", "end");
+        for (let value = 0; value <= 12; value += 2)
+          dot(s, 276 + value * 4, 286, heatColor(value));
+        label(s, 336, 290, "12 笔");
+      }
+
+      function scatter() {
+        const s = $("scatter");
+        s.replaceChildren();
+        const samples = [
+          [
+            "餐饮",
+            palette[1],
+            [
+              [7, 3],
+              [11, 7],
+              [15, 5],
+              [17, 10],
+              [21, 9],
+              [24, 13],
+              [28, 11],
+              [31, 17],
+              [34, 15],
+              [37, 19],
+              [42, 18],
+              [46, 22],
+            ],
+          ],
+          [
+            "交通",
+            "var(--violet)",
+            [
+              [5, 2],
+              [10, 4],
+              [14, 3],
+              [19, 5],
+              [24, 4],
+              [26, 8],
+              [30, 6],
+              [33, 10],
+              [36, 8],
+              [40, 11],
+              [44, 10],
+              [47, 14],
+            ],
+          ],
+        ];
+        const pitch = state.pitch;
+        axes(s, 0, 24, (value) => value + "K");
+        label(s, 60, 20, "金额（千元）");
+        label(s, 520, 292, "笔数", "end");
+        for (let count = 0; count <= 50; count += 10)
+          label(s, 60 + (count / 50) * 440, 270, count, "middle");
+        const targets = [];
+        for (const [name, color, points] of samples) {
+          for (const [count, amount] of points) {
+            const x = 60 + Math.round(((count / 50) * 440) / pitch) * pitch;
+            const y = 244 - Math.round(((amount / 24) * 208) / pitch) * pitch;
+            targets.push({
+              x,
+              y,
+              mark: dot(s, x, y, color),
+              text: `${name} · ${count} 笔 · ¥${amount * 1000}`,
+            });
+          }
+        }
+        const marks = targets.map(({ mark }) => mark);
+        targets.forEach(({ x, y, text, mark }, index) =>
+          tipTarget(s, x - 6, y - 6, 12, 12, x, y, text, (active) => {
+            highlightMarks(marks, active ? index : -1);
+            mark.classList.toggle("chart-point-active", active);
+          }),
+        );
+        chartKey(s, samples);
+      }
+
+      function waterfall() {
+        const s = $("waterfall");
+        s.replaceChildren();
+        const changes = [
+          ["期初", 18],
+          ["收入", 12],
+          ["房租", -8],
+          ["餐饮", -4],
+          ["返现", 2],
+          ["其他", -3],
+        ];
+        const height = (value) => (value / 32) * 208;
+        const totalColor = "var(--comparison)";
+        const gain = "var(--cyan)";
+        const loss = "var(--red)";
+        axes(s, 0, 32, (value) => value + "K");
+        let total = 0;
+        const bars = changes.map(([name, amount], index) => {
+          const from = total;
+          total += amount;
+          const color = index === 0 ? totalColor : amount > 0 ? gain : loss;
+          return { name, from, to: total, color };
+        });
+        bars.push({ name: "期末", from: 0, to: total, color: totalColor });
+        const marks = [];
+        bars.forEach(({ name, from, to, color }, index) => {
+          const x = slotCenter(index, bars.length);
+          marks.push(renderBarDots(
+            s,
+            x,
+            15,
+            height(Math.min(from, to)),
+            height(Math.max(from, to)),
+            color,
+          ));
+          label(s, x, 270, name, "middle");
+          if (index < bars.length - 1) {
+            const next = slotCenter(index + 1, bars.length);
+            const pitch = state.pitch;
+            const y = 244 - Math.round(height(to) / pitch) * pitch;
+            const first = 60 + Math.round((x + 21 - 60) / pitch) * pitch;
+            const last = 60 + Math.round((next - 21 - 60) / pitch) * pitch;
+            const mark = { ...dotAppearance(), opacity: 0.4 };
+            for (let cx = first; cx <= last; cx += pitch)
+              dot(s, cx, y, totalColor, mark);
+          }
+          tipTarget(s, x - 28, 36, 56, 208, x, 244 - height(Math.max(from, to)),
+            `${name} · ¥${(to - from) * 1000}\n余额 ¥${to * 1000}`,
+            (active) => highlightMarks(marks, active ? index : -1),
+          );
+        });
+        chartKey(s, [
+          ["余额", totalColor],
+          ["增加", gain],
+          ["减少", loss],
+        ]);
+      }
+
+      function histogram() {
+        const s = $("histogram");
+        s.replaceChildren();
+        const amounts = [
+          4, 7, 9, 12, 15, 16, 17, 18, 19, 21, 21, 22, 23, 23, 25, 26, 26, 27,
+          29, 29, 30, 31, 31, 32, 33, 33, 34, 35, 35, 36, 37, 38, 39, 39, 41,
+          41, 43, 44, 45, 46, 48, 49, 51, 53, 56, 57, 58, 61, 63, 68, 71,
+        ];
+        const binSize = 10;
+        const bins = Array(8).fill(0);
+        amounts.forEach((value) => bins[Math.floor(value / binSize)]++);
+        const maximum = Math.ceil(Math.max(...bins) / 4) * 4;
+        axes(s, 0, maximum, (value) => value);
+        label(s, 60, 20, "交易笔数");
+        label(s, 520, 290, "单笔金额（元）", "end");
+        const bars = [];
+        bins.forEach((count, index) => {
+          const x = slotCenter(index, bins.length);
+          const from = index * binSize;
+          const to = from + binSize;
+          const height = (count / maximum) * 208;
+          bars.push(renderBarDots(s, x, 24, 0, height, palette[1]));
+          label(s, x, 270, `${from}–${to}`, "middle");
+          tipTarget(s, x - 28, 36, 56, 208, x, 244 - height,
+            `¥${from} ≤ 金额 < ¥${to} · ${count} 笔`,
+            (active) => highlightMarks(bars, active ? index : -1),
+          );
+        });
+      }
+
+      function rangeChart() {
+        const s = $("range");
+        s.replaceChildren();
+        const ranges = [
+          [27, 68],
+          [35, 104],
+          [32, 86],
+          [49, 136],
+          [38, 118],
+          [42, 149],
+        ];
+        const height = (value) => (value / 160) * 208;
+        axes(s, 0, 160, (value) => `¥${value}`);
+        label(s, 60, 20, "单笔消费");
+        const bars = [];
+        ranges.forEach(([low, high], index) => {
+          const x = slotCenter(index, ranges.length);
+          const yLow = 244 - height(low);
+          const yHigh = 244 - height(high);
+          bars.push(renderBarDots(s, x, 9, height(low), height(high), "var(--violet)"));
+          label(s, x, yHigh - 9, `¥${high}`, "middle");
+          label(s, x, yLow + 14, `¥${low}`, "middle");
+          label(s, x, 270, `第 ${index + 1} 周`, "middle");
+          tipTarget(s, x - 28, 36, 56, 208, x, yHigh,
+            `第 ${index + 1} 周 · 最低 ¥${low} · 最高 ¥${high}`,
+            (active) => highlightMarks(bars, active ? index : -1),
+          );
+        });
       }
 
       function draw() {
@@ -1105,8 +1754,16 @@
         lineChart();
         radial("donut", allocation, true);
         radial("pie", expenses, false);
+        horizontalBar();
+        combo();
+        heatmap();
+        scatter();
+        waterfall();
+        histogram();
+        rangeChart();
       }
       function sync() {
+        hide();
         document.body.classList.toggle("light", state.theme === "light");
         document.body.classList.toggle("square", state.shape === "square");
         $("theme").textContent = state.theme === "dark" ? "◐ Light" : "◐ Dark";
